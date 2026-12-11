@@ -1,0 +1,13 @@
+name = "bodex-mobile-proxy-store"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-11"
+
+[vars]
+SALES_ENABLED = "false"
+CURRENCY = "USD"
+PUBLIC_ORIGIN = "https://REPLACE-WITH-PAGES-DOMAIN"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bodex-mobile-store"
+database_id = "REPLACE_WITH_NEW_D1_DATABASE_ID"
