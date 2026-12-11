@@ -1,0 +1,13 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS customers(id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE COLLATE NOCASE,password_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,expires_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS sessions_customer ON sessions(customer_id);
+CREATE TABLE IF NOT EXISTS wallet_ledger(id TEXT PRIMARY KEY,customer_id TEXT NOT NULL REFERENCES customers(id),amount_cents INTEGER NOT NULL CHECK(amount_cents<>0),currency TEXT NOT NULL,kind TEXT NOT NULL,reference_type TEXT NOT NULL,reference_id TEXT NOT NULL,note TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(reference_type,reference_id,kind));
+CREATE INDEX IF NOT EXISTS ledger_customer ON wallet_ledger(customer_id,created_at);
+CREATE TABLE IF NOT EXISTS payment_intents(id TEXT PRIMARY KEY,customer_id TEXT NOT NULL REFERENCES customers(id),amount_cents INTEGER NOT NULL CHECK(amount_cents>0),currency TEXT NOT NULL,method TEXT NOT NULL CHECK(method IN ('sham_cash','nowpayments')),status TEXT NOT NULL DEFAULT 'pending',reference TEXT,admin_note TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT);
+CREATE INDEX IF NOT EXISTS payments_customer ON payment_intents(customer_id,created_at);
+CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,customer_id TEXT NOT NULL REFERENCES customers(id),provider_order_id TEXT UNIQUE,provider_plan_id TEXT,product_id TEXT NOT NULL,product_name TEXT NOT NULL,quantity_gb INTEGER NOT NULL,amount_cents INTEGER NOT NULL,currency TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id,created_at);
+CREATE TABLE IF NOT EXISTS proxy_lines(id TEXT PRIMARY KEY,customer_id TEXT NOT NULL REFERENCES customers(id),order_id TEXT NOT NULL REFERENCES orders(id),host TEXT NOT NULL,port INTEGER NOT NULL,username TEXT NOT NULL,password TEXT NOT NULL,protocol TEXT NOT NULL DEFAULT 'socks5',country TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS lines_customer ON proxy_lines(customer_id,order_id);
+CREATE TABLE IF NOT EXISTS admin_audit(id TEXT PRIMARY KEY,action TEXT NOT NULL,target_id TEXT NOT NULL,note TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
