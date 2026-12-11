@@ -16,3 +16,20 @@ This repository is independent. Create a NEW Cloudflare D1 database and NEW Work
 HProxy order semantics: gateway GB order body contains product_id, quantity and optional expected_amount_cents; no country or carrier fulfillment_meta. Generate SOCKS5 with protocol=socks5; leave udp unset/false. Never expose HProxy credentials in client code.
 
 NOWPayments is not integrated. Sham Cash intents are pending until admin review. No automatic deposit credit occurs from customer submission.
+
+## Admin plan attachment (manual reconciliation)
+
+The owner API and the storefront use one provider wallet. After a provider order is completed, verify the matching new Mobile plan in the HProxy dashboard or with `GET /api/v1/plans?status=all`. Never guess a plan ID or attach a plan based only on product family. Check that the provider plan belongs to the just-fulfilled order and has the expected Mobile product and GB balance.
+
+Then call the Worker admin endpoint from a trusted admin device/server (never from public browser JavaScript):
+
+```bash
+curl -X POST "https://YOUR-WORKER/api/admin/orders/attach-plan" \
+  -H "Content-Type: application/json" \
+  -H "X-Admin-Token: YOUR_BODEX_ADMIN_TOKEN" \
+  -d '{"order_id":"BODEX_ORDER_UUID","plan_id":"HPROXY_PLAN_ID"}'
+```
+
+The Worker checks the provider plan's product and active state, labels it with the BODEX order ID, and links it to that customer order. Once linked, the customer account displays SOCKS5 generation controls. Generation uses `protocol=socks5`; the request deliberately omits the `udp` option. HProxy validates the requested country against its live pool.
+
+This manual step is intentionally required until an authenticated and verified provider fulfillment webhook/polling flow is implemented and tested. Do not enable sales for unattended production until that is complete.
